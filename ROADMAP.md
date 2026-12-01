@@ -27,14 +27,15 @@ Exit criteria: 200 books at 60 fps on integrated graphics; a 300-page PDF opens 
 
 Design work (DESIGN.md Section 6, phases 1–5) runs first and is time-boxed to one week in total. Build tasks:
 
-1. Schema version 2: subjects, shelves inside subjects, the To sort desk, with a tested migration.
-2. Side panel tree (subjects → shelves), breadcrumb, starter templates on first run, "Move to…" with Undo.
-3. `viewState` state machine and URL sync, with unit tests.
-4. Motion tokens and the GSAP Director; replace the existing hand-written animations.
-5. Room layout: bookcases per subject, plaques, the desk, camera anchors, lazy spine atlases.
-6. Camera travel between room, subject and shelf; book open and close sequences.
-7. Search highlighting in the room; `/` search and `Ctrl/Cmd + K` command palette.
-8. Reduced-motion and no-WebGL paths; usability test (DESIGN.md Section 10).
+1. Apply the new visual direction: tokens, self-hosted Literata and Atkinson Hyperlegible Next, side panel in reading-room green (see `.claude/skills/folio-design`).
+2. Schema version 2: subjects, shelves inside subjects, the To sort desk, with a tested migration.
+3. Side panel tree (subjects → shelves), breadcrumb, starter templates on first run, "Move to…" with Undo.
+4. `viewState` state machine and URL sync, with unit tests.
+5. Motion tokens and the GSAP Director; replace the existing hand-written animations.
+6. Room layout: bookcases per subject, plaques, the desk, camera anchors, lazy spine atlases.
+7. Camera travel between room, subject and shelf; book open and close sequences.
+8. Search highlighting in the room; `/` search and `Ctrl/Cmd + K` command palette.
+9. Reduced-motion and no-WebGL paths; usability test (DESIGN.md Section 10).
 
 Exit criteria: all tasks in the usability script pass with at least one school student and one researcher; 8 subjects × 200 books at 60 fps on a MacBook Air; every animation can be skipped.
 

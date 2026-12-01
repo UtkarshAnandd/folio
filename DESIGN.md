@@ -144,13 +144,15 @@ The room never animates on its own (no idle swaying, no ambient camera drift), s
 
 ## 8. Visual design
 
-- **Feel:** a warm, quiet study room in the evening. Wood, cloth-bound spines, soft lamp light. Not a game, not a museum.
-- **Bookcases:** one wood tone for all, a brass plaque per subject showing its name in the subject colour.
-- **Books:** cloth colours from the existing spine palette; thickness from page count; title on the spine; the first page as the cover.
-- **Light:** one warm key light from the upper left, a soft fill, no real-time shadows (baked-looking contact darkening under books instead). Keeps integrated graphics fast.
-- **2D interface:** paper background, ink text, oxblood accent; serif for titles, system sans for interface text. Existing tokens in `src/index.css` are the base.
-- **Subject colours:** 8 muted colours that stay distinguishable for common colour-vision deficiencies; colour is always paired with a name, never used alone.
-- **Dark mode:** the room at night (darker walls, lamp-lit shelves), dark 2D panel.
+The full direction, with screens, is on the design canvas (https://claude.ai/artifact/WP39SeMCpiYSzcdBbEuPtz). The working rules are in `.claude/skills/folio-design/SKILL.md`.
+
+- **Feel:** an evening reading room. Green walls, oak bookcases, brass plaques, cloth-bound spines. Not a game, not a museum.
+- **Palette:** reading-room green `#24392F`, ink `#1A221E`, stone paper `#E4E2D9`, page `#F6F5F0`, oak `#8B5E3C`, brass `#B08433` (focus and plaques only, never text). This replaces the cream and oxblood of the first build, which is the most common look of AI-generated interfaces.
+- **Type:** Literata for book titles and reading; Atkinson Hyperlegible Next for the interface. Both self-hosted.
+- **Signature:** marbled endpapers, one pattern per subject, drawn from its colour. Used on plaques, empty shelves and the half-second endpaper moment when a book opens. Nothing else competes with it.
+- **Subject colours:** Indigo, Rust, Moss, Teal, Plum, Ochre, Slate, Rose; different in lightness as well as hue, always paired with a name.
+- **Light:** one warm key light from the upper left, a soft fill, no real-time shadows. Keeps integrated graphics fast.
+- **Dark mode:** the room at night; the 2D panel is already green, so only the stone areas darken.
 
 ## 9. Accessibility
 
