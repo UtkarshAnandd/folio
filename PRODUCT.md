@@ -10,7 +10,7 @@ Existing tools solve parts of this. PDF viewers read files. Zotero manages paper
 
 Primary: computer science and engineering undergraduates who study from PDFs.
 
-Secondary (served, not designed for): graduate students and self-taught developers with large technical PDF collections.
+Boundary users: school students (around Class 8) and PhD researchers. Folio must stay easy enough for the first and fast enough for the second; DESIGN.md Sections 2–3 describe how.
 
 ## 3. Product promise
 

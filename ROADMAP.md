@@ -23,6 +23,21 @@ Exit criteria: the app deploys; CI is green; the storage service passes its test
 
 Exit criteria: 200 books at 60 fps on integrated graphics; a 300-page PDF opens to the first page in under 1 second. Record and post the first demo video.
 
+## Milestone 1.5 — Subjects, the room and motion (about 1.5 weeks)
+
+Design work (DESIGN.md Section 6, phases 1–5) runs first and is time-boxed to one week in total. Build tasks:
+
+1. Schema version 2: subjects, shelves inside subjects, the To sort desk, with a tested migration.
+2. Side panel tree (subjects → shelves), breadcrumb, starter templates on first run, "Move to…" with Undo.
+3. `viewState` state machine and URL sync, with unit tests.
+4. Motion tokens and the GSAP Director; replace the existing hand-written animations.
+5. Room layout: bookcases per subject, plaques, the desk, camera anchors, lazy spine atlases.
+6. Camera travel between room, subject and shelf; book open and close sequences.
+7. Search highlighting in the room; `/` search and `Ctrl/Cmd + K` command palette.
+8. Reduced-motion and no-WebGL paths; usability test (DESIGN.md Section 10).
+
+Exit criteria: all tasks in the usability script pass with at least one school student and one researcher; 8 subjects × 200 books at 60 fps on a MacBook Air; every animation can be skipped.
+
 ## Milestone 2 — Highlights and My Knowledge (weeks 3–4)
 
 1. Text highlights in four colours with page-relative rectangles and quote anchors.
