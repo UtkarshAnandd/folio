@@ -5,25 +5,29 @@ description: Folio's design sense and design process. Use for any Folio task tha
 
 # Folio design
 
-Folio is a quiet reading room for a student's PDFs: an evening-lit library with oak bookcases, brass plaques and a card-catalogue interface beside it. It must be easy for a 13-year-old and fast for a PhD student. Read `DESIGN.md` for the full rationale; this skill is the working checklist.
+Folio is a library hall for a student's PDFs: three or more levels of wooden galleries lined with leather-bound books, lit by wall lamps. You walk a floor by scrolling, climb to the next by scrolling past its end, and take a book down to read it. It must be easy for a 13-year-old and fast for a PhD student. Read `DESIGN.md` for the full rationale; this skill is the working checklist.
 
-## The look
+## Two surfaces
 
-| Token | Value | Use |
-|---|---|---|
-| Reading-room green | `#24392F` | Walls, side panel, primary buttons |
-| Ink | `#1A221E` | Text |
-| Stone paper | `#E4E2D9` | 2D background |
-| Page | `#F6F5F0` | Cards, inputs, reader pages |
-| Oak | `#8B5E3C` | Bookcases, shelf boards |
-| Brass | `#B08433` (light `#D9B46A`) | Focus rings, plaques, highlights. Never body text |
-| Muted text | `#3C4A43` on stone, `#A9B5AE` on green | Secondary text |
+Every screen belongs to one surface. Never mix them on one panel.
 
-Subject colours: Indigo `#3E4C7A`, Rust `#A2492F`, Moss `#5E7444`, Teal `#2F6B6A`, Plum `#6B3F64`, Ochre `#C39A45`, Slate `#4E5A63`, Rose `#C98585`. Always paired with the subject's name.
+| Hall (night) | Value | Desk (day) | Value |
+|---|---|---|---|
+| Walnut | `#2A180D` | Stone | `#E4E2D9` |
+| Oak | `#6A4226` | Page | `#F6F5F0` |
+| Lamplight | `#FFB466` | Ink | `#1A221E` |
+| Brass (focus, current, primary) | `#D9B46A` | Reading-room green (primary) | `#24392F` |
+| Panel | 78% walnut, brass edge at 28% | Muted text | `#3C4A43` |
+| Text on panels | `#F6F5F0`, muted `#D8CDBB` | Lines | `#C9C6BA` |
 
-Type: **Literata** for book titles and anything read at length; **Atkinson Hyperlegible Next** for all interface text. Self-host both (OFL licensed); the CSP blocks external fonts.
+- Hall controls are small floating panels that never cover a bookcase's middle.
+- The Desk is for reading, the catalogue, dialogs and settings.
 
-The one bold element is the **marbled endpaper**: a per-subject marbling pattern used on plaques, empty shelves and the half-second endpaper moment when a book opens. Do not add a second signature element.
+Type: **Literata** for book titles and anything read at length; **Atkinson Hyperlegible Next** for all interface text. Both are bundled (OFL); the CSP blocks external fonts.
+
+The one bold element is **the hall itself**. Do not add another signature element.
+
+Books: aged leathers (oxblood, snuff, tan, bottle green, olive, faded navy, mustard, near black, some vellum), curved spines, raised bands, fine gilt, labels on thicker books, worn head and tail, aged page tops, a slight lean. If a change makes books look flat, saturated or toy-like, it is wrong.
 
 ## The process for every UI task
 
@@ -50,10 +54,10 @@ The one bold element is the **marbled endpaper**: a per-subject marbling pattern
 - Is anything slower than the plain list view would be?
 
 **Flow**
-- Does every change of view move continuously from where the user was?
+- Does every change of view move continuously from where the user was, along the hall's tracks?
 - Does only one thing move at a time?
 - Does every motion answer a user action? Nothing animates on its own.
-- Durations and easings come from `motion.ts` tokens only (`quick` 0.25 s, `base` 0.45 s, `travel` 0.8 s; `power2.out`, `power3.inOut`, `back.out(1.4)`).
+- Durations and easings come from the motion tokens in `DESIGN.md` Section 7 (`power2.out`/`power3.out` for responses, `power3.inOut` for camera travel).
 - With reduced motion on, transitions become 0.15 s crossfades.
 
 **Craft**
@@ -76,13 +80,18 @@ These make Folio look like every AI-generated app. Do not use them unless DESIGN
 - Emoji as icons. Use inline stroke SVG.
 - Arrows appended to button text ("Continue →").
 
-## 3D scene rules
+## Hall rules
 
-- The camera moves only between fixed viewpoints (room, subject, shelf, book). No orbit, pan or wheel zoom.
-- All animation goes through the Director (`src/features/room/director.ts`); components never start their own GSAP timelines in the scene.
-- Render on demand. Nothing in the scene moves while idle.
-- Everything in the 3D room must be reachable from the 2D side panel.
+- Scroll walks along a floor; scrolling past the end climbs a floor; zoom steps between Floor, Bookcase and Shelf. No orbit, pan or free flying.
+- When scrolling stops, the camera settles in front of the bookcase it was heading toward.
+- After a floor change, the rest of a fast flick is ignored.
+- Every pointed-at book gets a caption with its real title. Spine lettering is atmosphere.
+- All motion goes through the hall engine's navigation and opening modules with GSAP; React components never start scene animations.
+- Render on demand. Nothing in the scene moves or redraws while idle.
+- Everything in the hall is reachable from the catalogue drawer by keyboard.
 
 ## Reference
 
-Design canvas with the direction, room view, subject view, opening storyboard, first run and phone screens: https://claude.ai/artifact/WP39SeMCpiYSzcdBbEuPtz
+Design canvas (direction, hall screens, catalogue, first run, phone): https://claude.ai/artifact/WP39SeMCpiYSzcdBbEuPtz
+
+Working hall prototype: https://claude.ai/artifact/C1CEvpHsvMCM96wtWq7RbH

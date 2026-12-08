@@ -207,84 +207,90 @@ Provider adapters live in `services/ai`; Section 16 describes them.
 5. Analytics provider, or none.
 6. EPUB library for the post-launch phase (epub.js versus foliate-js).
 
-## 13. Subjects, shelves and the room (Milestone 1.5)
+## 13. Floors, subjects and shelves (Milestone 1.5)
 
-### Data model changes (Dexie schema version 2)
+### Data model (Dexie schema version 2)
 
 ```ts
+interface Floor {
+  id: string;
+  name: string;          // e.g. "Computer Science", "Semester 5"
+  order: number;         // 0 = ground floor
+  createdAt: number;
+}
+
 interface Subject {
   id: string;
-  name: string;
-  color: string;        // one of 8 subject colours
-  icon?: string;
-  order: number;
+  floorId: string;
+  name: string;          // shown on the bookcase plaque
+  order: number;         // position along the floor's walk
   createdAt: number;
 }
 
 interface Shelf {
   id: string;
-  subjectId: string;    // new
+  subjectId: string;     // new in v2
   name: string;
-  order: number;
+  order: number;         // 0 = top shelf
   createdAt: number;
 }
 
-// Book.shelfId: a shelf id, or TO_SORT_ID for books waiting on the desk.
+// Book.shelfId: a shelf id, or DESK_ID for books waiting on the reading desk.
 ```
 
-Migration: create a "General" subject; attach every existing shelf to it; books on the old "Unsorted" shelf move to `TO_SORT_ID`; the old Unsorted shelf is removed. The migration runs inside Dexie's `upgrade()` and is covered by a unit test with fixture data from schema version 1.
+Migration from version 1: create a floor "General" and a subject "General" on it; every existing shelf except Unsorted becomes a shelf of that subject; books on Unsorted move to `DESK_ID`; the Unsorted shelf is removed. The migration is a pure function (`migrateV1toV2`) called from Dexie's `upgrade()`, with unit tests on fixture data.
 
-### Scene graph
+## 14. The hall engine
 
-```
-<Canvas frameloop="demand">
-  <CameraRig />              camera position comes only from the Director
-  <Lights />
-  <Room>
-    <Bookcase subject=…>      one per subject, placed side by side
-      <Plaque />
-      <ShelfBoards />
-      <InstancedBooks />      one InstancedMesh + one spine atlas per bookcase
-    </Bookcase>
-    <Desk>
-      <ToSortStack />          instanced, capped at 12 visible books plus a count
-    </Desk>
-  </Room>
-  <PulledBook />              the focused or opening book, as a single mesh
-</Canvas>
-```
-
-- Layout stays a pure function: `layoutRoom(subjects, shelves, books) → { bookcases, desk, anchors }`, unit-tested like `layoutBookcases` today.
-- `anchors` holds the camera position and look-at target for the room, each subject, each shelf and the desk.
-- Each bookcase builds its spine atlas lazily, the first time it comes near the view. Distant bookcases render spines as plain colours (no atlas) until approached.
-- Budget: 8 subjects × 200 books at 60 fps on integrated graphics, verified on a MacBook Air before Milestone 1.5 closes.
-
-## 14. View state and the Director
-
-Navigation is a small state machine, kept outside React components so it can be tested without rendering:
+The hall is a plain three.js engine (`src/features/hall/engine/`), not React Three Fiber: it draws thousands of instanced books and runs GSAP timelines directly on three.js objects, and React reconciliation adds nothing there. React renders only the 2D interface around it. Decision record: `docs/decisions/0006-hall-engine.md`.
 
 ```
-room ──GO_SUBJECT──▶ subject ──GO_SHELF──▶ shelf ──FOCUS_BOOK──▶ book ──OPEN──▶ opening ──▶ reader
-  ▲                    │  ▲                  │                    │                          │
-  └──────BACK──────────┘  └──────BACK────────┘◀──────BACK─────────┘◀────────CLOSE────────────┘
+src/features/hall/
+  engine/
+    layout.ts       pure: floors/subjects/shelves/books → bookcases, book transforms, walking stops (unit-tested)
+    textures.ts     procedural wood, lamp glow, plaques
+    books.ts        spine atlas, spine normal map, leather grain, page edges
+    scene.ts        builds the hall from a layout: bookcases, galleries, railings, doorways, desk, lamps, books
+    navigation.ts   scroll/pinch/keys → camera along fixed tracks (GSAP Observer + tweens), floor climbing, fly-to
+    picking.ts      pointing and clicking books on the instanced mesh
+    opening.ts      take-down-and-turn timeline, and its reverse
+    engine.ts       owns renderer, scene, camera, render-on-demand loop; exposes a small API and events
+  HallView.tsx      mounts the engine, renders the floor rail, zoom switch, floor map, caption, continue card
+  Catalogue.tsx     the drawer (Desk surface)
 ```
 
-- `src/features/room/viewState.ts`: states, events and a pure `transition(state, event)` function, with unit tests.
-- `src/features/room/director.ts`: turns each transition into one GSAP timeline. Rules:
-  - Only one camera timeline runs at a time; starting a new one kills the old one (`overwrite: 'auto'`), so fast clicking never queues animations.
-  - Every timeline's `onUpdate` calls R3F's `invalidate()`, so the scene renders only while something moves.
-  - Every timeline can be completed instantly (`timeline.progress(1)`) for skip, reduced motion and tests.
-  - Durations and easings come from `src/features/room/motion.ts`, which holds the tokens from DESIGN.md Section 7.
-- The URL hash mirrors the view state (`#/s/<subjectId>/<shelfId>`, `#/read/<bookId>`), so the back button and reloads work.
+### Engine API (what React sees)
+
+```ts
+interface HallEngine {
+  setLibrary(data: HallData): void;               // rebuilds only what changed
+  flyTo(target: { bookId?: string; subjectId?: string; zoom?: Zoom }): Promise<void>;
+  open(bookId: string): Promise<void>;            // resolves when the book faces the camera
+  closeBook(): Promise<void>;                     // plays the reverse, puts the book back
+  setZoom(zoom: Zoom): void;
+  goFloor(index: number): void;
+  setInputEnabled(on: boolean): void;             // off while a drawer or dialog is open
+  on(event: 'view' | 'hover' | 'pick', handler): () => void;
+  dispose(): void;
+}
+```
+
+### Rules
+
+- Layout is pure and tested; the scene only draws what layout returns.
+- The camera moves only between positions computed from layout (walking stops, zoom distances, floor heights). No free camera.
+- One render-on-demand loop: the scene redraws only while a tween runs, the pointer changes what is hovered, or the window resizes.
+- Books are one `InstancedMesh` per floor; hover and opening change one instance's matrix and colour.
+- Spine textures are generated once at startup; the normal map gives curved spines and raised bands.
+- Opening a book ends in the Desk-surface reader route; closing the reader plays the reverse and restores the exact camera position.
+- Without WebGL, or on phones, the hall is replaced by the Desk-surface grid, grouped by floor and subject.
 
 ## 15. GSAP integration
 
-- Dependencies: `gsap` and `@gsap/react`. GSAP is free for commercial use under its own standard licence (not an open-source licence); keep that in mind if Folio's code is published under MIT.
-- Three.js objects are animated directly: `gsap.to(camera.position, {...})`, `gsap.to(mesh.rotation, {...})`. Instanced books are animated through a plain proxy object whose `onUpdate` writes the instance matrix.
-- 2D overlays (side panel, caption bar, toasts) use `useGSAP()` with a scoped container ref, so their animations are cleaned up automatically on unmount.
-- Scene animations live in the Director rather than in components, so a component re-render never restarts an animation.
-- Reduced motion: `motion.ts` exports a `reduced` flag; the Director then builds 0.15 s crossfades instead of camera travel.
-- The current hand-written easing in `Books.tsx` and `PulledBook.tsx` is replaced by Director timelines in Milestone 1.5.
+- Dependencies: `gsap` (including the Observer plugin). GSAP is free for commercial use under its own standard licence (not an open-source licence); keep that in mind if Folio's code is published under MIT.
+- Wheel, trackpad, touch and pointer input all go through `Observer`, so they behave the same.
+- Scene animations live in `navigation.ts` and `opening.ts`, never in React components, so a re-render never restarts an animation.
+- Reduced motion: durations collapse to near zero and travel becomes an instant cut or a short fade.
 
 ## 16. AI providers: bring your own key
 
