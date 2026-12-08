@@ -16,7 +16,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );
@@ -73,3 +73,31 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export const inputClass =
   'w-full rounded-md border border-line bg-white/70 px-3 py-1.5 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none';
+
+interface ToastProps {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  onDismiss: () => void;
+}
+
+/** A short confirmation with an optional Undo. Disappears after a few seconds. */
+export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDismiss, 6000);
+    return () => window.clearTimeout(timer);
+  }, [message, onDismiss]);
+  return (
+    <div
+      role="status"
+      className="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-2 text-sm text-paper shadow-xl"
+    >
+      <span>{message}</span>
+      {actionLabel && onAction && (
+        <button type="button" className="min-h-9 rounded-md px-3 font-bold text-[#d9b46a] hover:bg-white/10" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  );
+}

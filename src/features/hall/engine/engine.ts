@@ -31,6 +31,7 @@ export interface HallEngine {
   /** Flies to a book and points at it. Resolves false if the book is not in the hall. */
   flyToBook(bookId: string): Promise<boolean>;
   flyToSubject(floor: number, stop: number): Promise<void>;
+  flyToDesk(): Promise<void>;
   /** Takes the book down. Resolves when it faces the camera. */
   open(bookId: string): Promise<boolean>;
   /** Plays the opening in reverse and puts the book back. */
@@ -158,6 +159,10 @@ export function createHallEngine(canvas: HTMLCanvasElement, data: HallData, titl
     async flyToSubject(floor, stop) {
       picker.focus(-1);
       await wait(nav.flyTo({ floor, stop, zoom: 1 }));
+    },
+    async flyToDesk() {
+      picker.focus(-1);
+      await wait(nav.flyTo({ floor: 0, stop: 0, zoom: 1, point: { x: DESK.x, y: DESK.y } }));
     },
     async open(bookId) {
       const i = indexOf(bookId);

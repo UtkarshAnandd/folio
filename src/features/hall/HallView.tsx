@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { importFiles, useLibrary } from '@/app/library-store';
+import { importFiles, moveBook, useLibrary } from '@/app/library-store';
+import { Toast } from '@/components/ui';
 import { prefs } from '@/lib/capabilities';
 import type { Book } from '@/lib/types';
 import { ImportStatus } from '@/features/library/ImportStatus';
 import { useFileDrop } from '@/features/library/useFileDrop';
 import { locate } from '@/services/library/location';
+import { FirstRun } from '@/features/organize/FirstRun';
+import { MoveDialog } from '@/features/organize/MoveDialog';
+import { Catalogue, type CatalogueTarget } from './Catalogue';
 import { toHallData } from './data';
 import { createHallEngine, ZOOMS, type HallEngine, type ViewState } from './engine/engine';
-import { STOPS } from './engine/layout';
+import { BAYS_PER_FLOOR, STOPS } from './engine/layout';
 import './hall.css';
 
 interface Props {
@@ -26,7 +30,7 @@ const Chevron = () => (
 const HINTS_KEY = 'hall-hints';
 
 export default function HallView({ reading, onOpen, onShowList }: Props) {
-  const { books, floors, subjects, shelves } = useLibrary();
+  const { loaded, books, floors, subjects, shelves } = useLibrary();
   const structure = useMemo(() => ({ floors, subjects, shelves }), [floors, subjects, shelves]);
   const data = useMemo(() => toHallData(books, structure), [books, structure]);
   const titles = useMemo(() => new Map(books.map((b) => [b.id, b.title])), [books]);
@@ -37,6 +41,12 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
   const [hoverId, setHoverId] = useState<string>();
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [hintsDone, setHintsDone] = useState(() => prefs.get(HINTS_KEY) === 'done');
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [moving, setMoving] = useState<Book>();
+  const [toast, setToast] = useState<{ message: string; undo?: () => Promise<void> }>();
+  const dismissToast = useCallback(() => setToast(undefined), []);
+  const firstRun = loaded && floors.length === 0;
+  const blocked = catalogueOpen || Boolean(moving) || firstRun;
   const latest = useRef({ data, titles, books, onOpen });
 
   useEffect(() => {
@@ -83,12 +93,50 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
   }, [engine, data, titles]);
 
   // Coming back from the reader plays the opening in reverse and puts the book back.
+  // Scrolling and pointing pause while the reader, a dialog or the catalogue is open.
   useEffect(() => {
     if (!engine) return;
     if (reading) engine.setInputEnabled(false);
-    else if (engine.isOpen()) void engine.closeBook();
-    else engine.setInputEnabled(true);
-  }, [engine, reading]);
+    else if (engine.isOpen()) void engine.closeBook().then(() => engine.setInputEnabled(!blocked));
+    else engine.setInputEnabled(!blocked);
+  }, [engine, reading, blocked]);
+
+  // "/" opens the catalogue from anywhere in the hall.
+  useEffect(() => {
+    if (reading || blocked) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target;
+      if (e.key !== '/' || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
+      e.preventDefault();
+      setCatalogueOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reading, blocked]);
+
+  const inHall = useMemo(
+    () => new Set(data.floors.flatMap((f) => f.subjects.slice(0, BAYS_PER_FLOOR).map((s) => s.id))),
+    [data],
+  );
+
+  async function go(target: CatalogueTarget) {
+    setCatalogueOpen(false);
+    setWelcomeDismissed(true);
+    if (!engine) return;
+    if (target.kind === 'desk') return engine.flyToDesk();
+    if (target.kind === 'subject') {
+      const bay = engine.layout().bays.find((b) => b.subject?.id === target.subjectId);
+      if (bay) await engine.flyToSubject(bay.floor, bay.stop);
+      return;
+    }
+    // A book that has no place in the hall yet opens straight in the reader.
+    if (!(await engine.flyToBook(target.book.id))) onOpen(target.book);
+  }
+
+  async function move(book: Book, shelfId: string) {
+    const undo = await moveBook(book.id, shelfId);
+    if (undo) setToast({ message: `Moved to ${locate(shelfId, structure).label}`, undo });
+  }
 
   const onFiles = useCallback((files: File[]) => void importFiles(files), []);
   const dragging = useFileDrop(onFiles, !reading);
@@ -139,6 +187,12 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
             </nav>
           )}
           <span className="flex-1" />
+          <button type="button" className="hall-btn hall-panel" onClick={() => setCatalogueOpen(true)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            Catalogue <kbd>/</kbd>
+          </button>
           <button type="button" className="hall-btn hall-panel" onClick={onShowList}>
             List view
           </button>
@@ -205,7 +259,7 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
           </section>
         )}
 
-        {books.length === 0 && (
+        {books.length === 0 && !firstRun && (
           <section className="hall-card hall-panel" aria-label="Get started">
             <p className="t">Your hall is ready</p>
             <p className="s">Add PDFs and they wait on the reading desk until you give them a shelf. Everything stays on this device.</p>
@@ -223,6 +277,9 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
                 {hoverPlace.label}. {hovered.pageCount} pages.
               </p>
             </div>
+            <button type="button" className="hall-btn rounded-lg" onClick={() => setMoving(hovered)}>
+              Move to…
+            </button>
             <button type="button" className="hall-primary" onClick={() => engine && void openBook(engine, hovered.id)}>
               Open
             </button>
@@ -252,6 +309,32 @@ export default function HallView({ reading, onOpen, onShowList }: Props) {
         </div>
       )}
       {!reading && <ImportStatus />}
+      {catalogueOpen && (
+        <Catalogue
+          books={books}
+          structure={structure}
+          inHall={inHall}
+          currentFloorId={view ? data.floors[view.floor]?.id : undefined}
+          onGo={(t) => void go(t)}
+          onClose={() => {
+            setCatalogueOpen(false);
+            canvas.current?.focus();
+          }}
+        />
+      )}
+      {moving && <MoveDialog book={moving} structure={structure} onClose={() => setMoving(undefined)} onMove={(id) => void move(moving, id)} />}
+      {toast && (
+        <Toast
+          message={toast.message}
+          actionLabel={toast.undo ? 'Undo' : undefined}
+          onAction={async () => {
+            await toast.undo?.();
+            setToast(undefined);
+          }}
+          onDismiss={dismissToast}
+        />
+      )}
+      {firstRun && !reading && <FirstRun />}
     </div>
   );
 
