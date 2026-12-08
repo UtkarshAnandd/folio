@@ -78,7 +78,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
           ))}
         </div>
         <Button variant="primary" onClick={() => fileInput.current?.click()}>
-          Add PDFs
+          Add books
         </Button>
         <input
           ref={fileInput}
@@ -97,7 +97,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
       <ShelfBar shelves={shelves} books={books} active={shelfId} onSelect={setShelfId} />
 
       {books.length > 0 && persisted === false && (
-        <p className="mx-6 mb-2 rounded-md bg-[#efe3cf] px-3 py-2 text-xs text-muted">
+        <p className="mx-6 mb-2 rounded-md bg-card px-3 py-2 text-sm text-muted shadow-[inset_0_0_0_1px_var(--color-line)]">
           Your browser hasn’t granted permanent storage, so it may clear Folio’s files if disk space runs low. Installing
           Folio as an app usually fixes this. Backup and restore is coming soon.
         </p>
@@ -144,17 +144,17 @@ function EmptyState({ onPick }: { onPick: () => void }) {
   return (
     <div className="mx-auto flex h-full max-w-md flex-col items-center justify-center px-6 text-center">
       <div className="mb-6 flex items-end gap-1" aria-hidden>
-        {['#7a2e2e', '#2f4a3a', '#253a5e', '#8a5a2b'].map((c, i) => (
+        {['#5C1E18', '#253A2C', '#232B3B', '#8C5E33'].map((c, i) => (
           <div key={c} className="w-5 rounded-sm" style={{ background: c, height: 64 + ((i * 17) % 28) }} />
         ))}
-        <div className="h-16 w-5 origin-bottom-left rotate-12 rounded-sm bg-[#4b3b5c]" />
+        <div className="h-16 w-5 origin-bottom-left rotate-12 rounded-sm bg-[#4A4428]" />
       </div>
       <h2 className="font-serif text-2xl">Your shelf is empty</h2>
       <p className="mt-2 text-sm text-muted">
         Add your course PDFs, textbooks and papers. They stay on this device: nothing is uploaded.
       </p>
-      <button type="button" onClick={onPick} className="mt-6 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-[#6a2626]">
-        Add PDFs
+      <button type="button" onClick={onPick} className="mt-6 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover">
+        Add books
       </button>
       <p className="mt-3 text-xs text-muted">or drop files anywhere on this page</p>
     </div>

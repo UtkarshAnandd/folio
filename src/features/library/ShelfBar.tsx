@@ -47,7 +47,7 @@ export function ShelfBar({ shelves, books, active, onSelect }: Props) {
       {activeShelf && activeShelf.id !== DEFAULT_SHELF_ID && (
         <button
           type="button"
-          className="ml-auto whitespace-nowrap text-xs text-muted hover:text-[#8f2a1f]"
+          className="ml-auto whitespace-nowrap text-xs text-muted hover:text-danger"
           onClick={async () => {
             await deleteShelf(activeShelf.id);
             onSelect(undefined);

@@ -35,7 +35,7 @@ export function ImportStatus() {
         </button>
       </div>
       {failed.length > 0 && (
-        <ul className="mt-2 max-h-32 space-y-1 overflow-auto text-xs text-[#8f2a1f]">
+        <ul className="mt-2 max-h-32 space-y-1 overflow-auto text-xs text-danger">
           {failed.map((f) => (
             <li key={f.fileName}>
               <span className="font-medium">{f.fileName}</span>: {f.reason}

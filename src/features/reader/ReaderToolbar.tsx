@@ -21,7 +21,7 @@ export function ReaderToolbar(props: Props) {
   return (
     <header
       className={`flex items-center gap-3 border-b px-4 py-2 ${
-        dark ? 'border-white/10 bg-[#24211e] text-[#e9e2d6]' : 'border-line bg-card text-ink'
+        dark ? 'border-white/10 bg-walnut text-[#e9e2d6]' : 'border-line bg-card text-ink'
       }`}
     >
       <button type="button" className={btn} onClick={onBack} aria-label="Back to library">
