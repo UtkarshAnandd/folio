@@ -1,7 +1,7 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { importFiles, useLibrary } from '@/app/library-store';
 import { Button } from '@/components/ui';
-import { prefersReducedMotion, prefs, supportsWebGL } from '@/lib/capabilities';
+import { prefs } from '@/lib/capabilities';
 import type { Book } from '@/lib/types';
 import { BookCard } from './BookCard';
 import { EditBookDialog } from './EditBookDialog';
@@ -10,18 +10,13 @@ import { ImportStatus } from './ImportStatus';
 import { ShelfBar, shelfIdsFor, type Place } from './ShelfBar';
 import { useFileDrop } from './useFileDrop';
 
-const ShelfScene = lazy(() => import('@/features/shelf3d/ShelfScene'));
-
-type ViewMode = 'shelf' | 'grid' | 'list';
+type ViewMode = 'grid' | 'list';
 
 function initialMode(): ViewMode {
-  const saved = prefs.get('view') as ViewMode | null;
-  const canShelf = supportsWebGL() && !prefersReducedMotion();
-  if (saved === 'shelf' && !supportsWebGL()) return 'grid';
-  return saved ?? (canShelf ? 'shelf' : 'grid');
+  return prefs.get('view') === 'list' ? 'list' : 'grid';
 }
 
-export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
+export function LibraryView({ onOpen, onShowHall }: { onOpen: (book: Book) => void; onShowHall?: () => void }) {
   const { loaded, books, floors, subjects, shelves, persisted } = useLibrary();
   const structure = useMemo(() => ({ floors, subjects, shelves }), [floors, subjects, shelves]);
   const [mode, setModeState] = useState<ViewMode>(initialMode);
@@ -71,13 +66,12 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
           ))}
         </select>
         <div role="group" aria-label="View" className="flex overflow-hidden rounded-md border border-line text-sm">
-          {(['shelf', 'grid', 'list'] as const).map((m) => (
+          {(['grid', 'list'] as const).map((m) => (
             <button
               key={m}
               type="button"
               aria-pressed={mode === m}
               aria-label={`${m} view`}
-              disabled={m === 'shelf' && !supportsWebGL()}
               onClick={() => setMode(m)}
               className={`px-3 py-1.5 capitalize disabled:opacity-40 ${mode === m ? 'bg-ink text-paper' : 'hover:bg-ink/5'}`}
             >
@@ -85,6 +79,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
             </button>
           ))}
         </div>
+        {onShowHall && <Button onClick={onShowHall}>Hall</Button>}
         <Button variant="primary" onClick={() => fileInput.current?.click()}>
           Add books
         </Button>
@@ -116,10 +111,6 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
           <EmptyState onPick={() => fileInput.current?.click()} />
         ) : visible.length === 0 ? (
           <p className="p-10 text-center text-muted">No books match. Try another search or subject.</p>
-        ) : mode === 'shelf' ? (
-          <Suspense fallback={<p className="p-10 text-center text-muted">Setting up the shelf…</p>}>
-            <ShelfScene books={visible} onOpen={onOpen} />
-          </Suspense>
         ) : (
           <div className="h-full overflow-auto px-6 pb-10">
             <ul

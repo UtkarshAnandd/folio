@@ -5,7 +5,9 @@ async function addFiles(page: Page, files: Awaited<ReturnType<typeof makePdf>>[]
   await page.getByTestId('file-input').setInputFiles(files);
 }
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
+  // Most flows are tested in the list view; the hall has its own tests below.
+  if (!info.title.startsWith('hall:')) await page.addInitScript(() => localStorage.setItem('folio:surface', 'list'));
   await page.goto('/');
 });
 
@@ -29,17 +31,10 @@ test('imports PDFs, skips duplicates and rejects files that are not PDFs', async
   await expect(status).toContainText('notes.pdf: This is not a PDF file.');
 });
 
-test('opens a book from the 3D shelf, saves progress and restores it after a reload', async ({ page }) => {
+test('opens a book, saves progress and restores it after a reload', async ({ page }) => {
   await addFiles(page, [await makePdf({ fileName: 'algo.pdf', title: 'Introduction to Algorithms', pages: 20, marker: 'algo' })]);
   await expect(page.getByRole('status')).toContainText('1 book added');
-
-  await page.getByRole('button', { name: 'shelf view' }).click();
-  const shelf = page.getByTestId('shelf-scene');
-  await expect(shelf).toHaveAttribute('data-books', '1');
-  await expect(shelf.locator('canvas')).toBeVisible();
-  await shelf.focus();
-  await expect(page.getByText('Introduction to Algorithms').first()).toBeVisible();
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Open Introduction to Algorithms' }).click();
 
   await expect(page).toHaveURL(/#\/read\/[0-9a-f]{64}$/);
   const first = page.locator('[data-page="1"][data-rendered]');
@@ -58,7 +53,6 @@ test('opens a book from the 3D shelf, saves progress and restores it after a rel
   await expect(page.getByLabel('Page number')).toHaveValue('9');
 
   await page.getByRole('button', { name: 'Back to library' }).click();
-  await page.getByRole('button', { name: 'grid view' }).click();
   await expect(page.getByText('45%')).toBeVisible();
 });
 
@@ -116,4 +110,34 @@ test('subjects, metadata editing and removal', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove from Folio' }).click();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your shelf is empty' })).toBeVisible();
+});
+
+test('hall: new books wait on the desk, Continue reading opens the book and Back puts it away', async ({ page }) => {
+  const hall = page.getByTestId('hall');
+  await expect(hall.locator('canvas')).toBeVisible();
+  await expect(page.getByText('Your hall is ready')).toBeVisible();
+
+  await addFiles(page, [await makePdf({ fileName: 'os.pdf', title: 'Operating Systems', pages: 8, marker: 'os' })]);
+  await expect(hall).toHaveAttribute('data-books', '1');
+
+  // Read a little in the list view, then go back to the hall.
+  await page.getByRole('button', { name: 'List view' }).click();
+  await page.getByRole('button', { name: 'Open Operating Systems' }).click();
+  await expect(page.locator('[data-page="1"][data-rendered]')).toBeVisible();
+  await page.getByLabel('Page number').fill('4');
+  await page.getByLabel('Page number').press('Enter');
+  await expect(page.locator('[data-page="4"][data-rendered]')).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await page.getByRole('button', { name: 'Hall', exact: true }).click();
+
+  await expect(page.getByRole('region', { name: 'Continue reading' })).toContainText('page 4 of 8');
+  await page.getByRole('button', { name: 'Continue reading' }).click();
+  await expect(page).toHaveURL(/#\/read\/[0-9a-f]{64}$/);
+  await expect(page.getByLabel('Page number')).toHaveValue('4');
+
+  await page.getByRole('button', { name: 'Back to library' }).click();
+  await expect(page).not.toHaveURL(/#\/read\//);
+  await expect(hall).not.toHaveClass(/reading/);
+  await expect(page.getByRole('button', { name: 'Add books' }).first()).toBeVisible();
 });

@@ -283,7 +283,15 @@ interface HallEngine {
 - Books are one `InstancedMesh` per floor; hover and opening change one instance's matrix and colour.
 - Spine textures are generated once at startup; the normal map gives curved spines and raised bands.
 - Opening a book ends in the Desk-surface reader route; closing the reader plays the reverse and restores the exact camera position.
-- Without WebGL, or on phones, the hall is replaced by the Desk-surface grid, grouped by floor and subject.
+- Without WebGL, or on screens narrower than 760 px, the app opens the list view instead of the hall.
+
+### What goes on the shelves
+
+- A subject's bookcase holds the user's books on the rows nearest eye level first (row 4, then 3, 5, 2, 6, 1). Each Folio shelf starts on a new row, and each row's books stand as a centred group between two brass bookends.
+- Rows a subject doesn't need hold the hall's own decorative volumes, except the two eye-level rows, which stay free so an empty subject still reads as the user's space. Side walls and front bays without a subject are decorative too.
+- Decorative volumes are a separate instanced mesh that can't be pointed at or opened; only the user's books get a pointer cursor, a caption and the opening animation.
+- In this version each floor shows its first four subjects on the front wall. Further subjects and books that don't fit in their bookcase stay reachable from the list view and the catalogue; `layoutHall` reports them as `unplaced` and `overflow`.
+- The reading desk shows the eight newest unplaced books as a stack.
 
 ## 15. GSAP integration
 
