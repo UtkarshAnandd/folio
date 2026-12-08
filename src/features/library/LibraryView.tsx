@@ -7,7 +7,7 @@ import { BookCard } from './BookCard';
 import { EditBookDialog } from './EditBookDialog';
 import { queryBooks, SORT_LABELS, type SortKey } from './filter';
 import { ImportStatus } from './ImportStatus';
-import { ShelfBar } from './ShelfBar';
+import { ShelfBar, shelfIdsFor, type Place } from './ShelfBar';
 import { useFileDrop } from './useFileDrop';
 
 const ShelfScene = lazy(() => import('@/features/shelf3d/ShelfScene'));
@@ -22,9 +22,10 @@ function initialMode(): ViewMode {
 }
 
 export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
-  const { loaded, books, shelves, persisted } = useLibrary();
+  const { loaded, books, floors, subjects, shelves, persisted } = useLibrary();
+  const structure = useMemo(() => ({ floors, subjects, shelves }), [floors, subjects, shelves]);
   const [mode, setModeState] = useState<ViewMode>(initialMode);
-  const [shelfId, setShelfId] = useState<string>();
+  const [place, setPlace] = useState<Place>();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortKey>('recent');
   const [editing, setEditing] = useState<Book>();
@@ -34,8 +35,15 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
     setModeState(m);
     prefs.set('view', m);
   };
-  const visible = useMemo(() => queryBooks(books, { shelfId, search, sort }), [books, shelfId, search, sort]);
-  const onFiles = useCallback((files: File[]) => void importFiles(files, shelfId), [shelfId]);
+  const visible = useMemo(
+    () => queryBooks(books, { shelfIds: shelfIdsFor(place, structure), search, sort }),
+    [books, place, structure, search, sort],
+  );
+  // New books go to the first shelf of the selected subject, otherwise to the reading desk.
+  const onFiles = useCallback(
+    (files: File[]) => void importFiles(files, place ? shelfIdsFor(place, structure)?.[0] : undefined),
+    [place, structure],
+  );
   const dragging = useFileDrop(onFiles);
 
   return (
@@ -94,7 +102,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
         />
       </header>
 
-      <ShelfBar shelves={shelves} books={books} active={shelfId} onSelect={setShelfId} />
+      <ShelfBar {...structure} books={books} active={place} onSelect={setPlace} />
 
       {books.length > 0 && persisted === false && (
         <p className="mx-6 mb-2 rounded-md bg-card px-3 py-2 text-sm text-muted shadow-[inset_0_0_0_1px_var(--color-line)]">
@@ -107,7 +115,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
         {!loaded ? null : books.length === 0 ? (
           <EmptyState onPick={() => fileInput.current?.click()} />
         ) : visible.length === 0 ? (
-          <p className="p-10 text-center text-muted">No books match. Try another search or shelf.</p>
+          <p className="p-10 text-center text-muted">No books match. Try another search or subject.</p>
         ) : mode === 'shelf' ? (
           <Suspense fallback={<p className="p-10 text-center text-muted">Setting up the shelf…</p>}>
             <ShelfScene books={visible} onOpen={onOpen} />
@@ -134,7 +142,7 @@ export function LibraryView({ onOpen }: { onOpen: (book: Book) => void }) {
           <p className="font-serif text-2xl">Drop PDFs to add them to your shelf</p>
         </div>
       )}
-      {editing && <EditBookDialog book={editing} shelves={shelves} onClose={() => setEditing(undefined)} />}
+      {editing && <EditBookDialog book={editing} structure={structure} onClose={() => setEditing(undefined)} />}
       <ImportStatus />
     </div>
   );

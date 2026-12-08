@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_SHELF_ID, DEFAULT_SHELF_NAME, type Book, type ReadingProgress, type Shelf } from '@/lib/types';
+import { DESK_ID, type Book, type Floor, type ReadingProgress, type Shelf, type Subject } from '@/lib/types';
+import { buildTemplate, type TemplateId } from '@/services/library/templates';
 import { createImporter, type ImportOutcome, type ImportProgress } from '@/services/import/importer';
 import { getStorage } from '@/services/storage';
 import { releaseBlobUrl } from '@/features/library/useCoverUrl';
@@ -7,13 +8,15 @@ import { releaseBlobUrl } from '@/features/library/useCoverUrl';
 export interface LibraryState {
   loaded: boolean;
   books: Book[];
+  floors: Floor[];
+  subjects: Subject[];
   shelves: Shelf[];
   importing?: ImportProgress;
   lastImport?: ImportOutcome[];
   persisted?: boolean;
 }
 
-let state: LibraryState = { loaded: false, books: [], shelves: [] };
+let state: LibraryState = { loaded: false, books: [], floors: [], subjects: [], shelves: [] };
 const listeners = new Set<() => void>();
 
 function setState(patch: Partial<LibraryState>) {
@@ -31,18 +34,19 @@ export function useLibrary(): LibraryState {
   );
 }
 
-const sortShelves = (shelves: Shelf[]) => [...shelves].sort((a, b) => a.order - b.order);
+const byOrder = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order);
+const nextOrder = (items: Array<{ order: number }>) => (items.length ? Math.max(...items.map((i) => i.order)) + 1 : 0);
 
 export async function loadLibrary() {
   const storage = getStorage();
-  let shelves = await storage.shelves.getAll();
-  if (!shelves.some((s) => s.id === DEFAULT_SHELF_ID)) {
-    const unsorted: Shelf = { id: DEFAULT_SHELF_ID, name: DEFAULT_SHELF_NAME, order: 0, createdAt: Date.now() };
-    await storage.shelves.put(unsorted);
-    shelves = [...shelves, unsorted];
-  }
-  const [books, persisted] = await Promise.all([storage.books.getAll(), storage.isPersisted()]);
-  setState({ loaded: true, books, shelves: sortShelves(shelves), persisted });
+  const [books, floors, subjects, shelves, persisted] = await Promise.all([
+    storage.books.getAll(),
+    storage.floors.getAll(),
+    storage.subjects.getAll(),
+    storage.shelves.getAll(),
+    storage.isPersisted(),
+  ]);
+  setState({ loaded: true, books, floors: byOrder(floors), subjects: byOrder(subjects), shelves: byOrder(shelves), persisted });
 }
 
 const importer = createImporter({
@@ -114,25 +118,82 @@ export async function deleteBook(id: string) {
   setState({ books: state.books.filter((b) => b.id !== id) });
 }
 
-export async function createShelf(name: string): Promise<Shelf | undefined> {
+/** Adds a template's floors after any existing ones (first run, or later from the catalogue). */
+export async function applyTemplate(id: TemplateId) {
+  const storage = getStorage();
+  const built = buildTemplate(id, { firstFloorOrder: nextOrder(state.floors) });
+  await Promise.all([
+    ...built.floors.map((f) => storage.floors.put(f)),
+    ...built.subjects.map((s) => storage.subjects.put(s)),
+    ...built.shelves.map((s) => storage.shelves.put(s)),
+  ]);
+  setState({
+    floors: byOrder([...state.floors, ...built.floors]),
+    subjects: byOrder([...state.subjects, ...built.subjects]),
+    shelves: byOrder([...state.shelves, ...built.shelves]),
+  });
+  return built;
+}
+
+export async function createFloor(name: string): Promise<Floor | undefined> {
   const trimmed = name.trim();
   if (!trimmed) return undefined;
+  const floor: Floor = { id: crypto.randomUUID(), name: trimmed, order: nextOrder(state.floors), createdAt: Date.now() };
+  await getStorage().floors.put(floor);
+  setState({ floors: byOrder([...state.floors, floor]) });
+  return floor;
+}
+
+/** A new subject is a new bookcase, so it starts with one shelf. */
+export async function createSubject(floorId: string, name: string): Promise<Subject | undefined> {
+  const trimmed = name.trim();
+  if (!trimmed || !state.floors.some((f) => f.id === floorId)) return undefined;
+  const now = Date.now();
+  const subject: Subject = {
+    id: crypto.randomUUID(),
+    floorId,
+    name: trimmed,
+    order: nextOrder(state.subjects.filter((s) => s.floorId === floorId)),
+    createdAt: now,
+  };
+  const shelf: Shelf = { id: crypto.randomUUID(), subjectId: subject.id, name: 'Shelf 1', order: 0, createdAt: now };
+  await getStorage().subjects.put(subject);
+  await getStorage().shelves.put(shelf);
+  setState({ subjects: byOrder([...state.subjects, subject]), shelves: byOrder([...state.shelves, shelf]) });
+  return subject;
+}
+
+export async function createShelf(subjectId: string): Promise<Shelf | undefined> {
+  if (!state.subjects.some((s) => s.id === subjectId)) return undefined;
+  const siblings = state.shelves.filter((s) => s.subjectId === subjectId);
   const shelf: Shelf = {
     id: crypto.randomUUID(),
-    name: trimmed,
-    order: Math.max(0, ...state.shelves.map((s) => s.order)) + 1,
+    subjectId,
+    name: `Shelf ${siblings.length + 1}`,
+    order: nextOrder(siblings),
     createdAt: Date.now(),
   };
   await getStorage().shelves.put(shelf);
-  setState({ shelves: sortShelves([...state.shelves, shelf]) });
+  setState({ shelves: byOrder([...state.shelves, shelf]) });
   return shelf;
 }
 
-/** Deletes a shelf and moves its books to Unsorted. The default shelf cannot be deleted. */
+/** Moves a book and returns a function that puts it back (for the Undo toast). */
+export async function moveBook(id: string, shelfId: string): Promise<(() => Promise<void>) | undefined> {
+  const book = state.books.find((b) => b.id === id);
+  if (!book || book.shelfId === shelfId) return undefined;
+  const previous = book.shelfId;
+  await saveBook({ ...book, shelfId });
+  return async () => {
+    const current = state.books.find((b) => b.id === id);
+    if (current) await saveBook({ ...current, shelfId: previous });
+  };
+}
+
+/** Deletes a shelf; its books go back to the reading desk. */
 export async function deleteShelf(id: string) {
-  if (id === DEFAULT_SHELF_ID) return;
   const storage = getStorage();
-  const moved = state.books.filter((b) => b.shelfId === id).map((b) => ({ ...b, shelfId: DEFAULT_SHELF_ID }));
+  const moved = state.books.filter((b) => b.shelfId === id).map((b) => ({ ...b, shelfId: DESK_ID }));
   for (const book of moved) await storage.books.put(book);
   await storage.shelves.delete(id);
   setState({

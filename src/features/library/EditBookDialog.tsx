@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { deleteBook, updateBook } from '@/app/library-store';
 import { Button, Dialog, Field, inputClass } from '@/components/ui';
-import type { Book, Shelf } from '@/lib/types';
+import type { Book } from '@/lib/types';
+import type { Structure } from '@/services/library/location';
+import { LocationSelect } from './LocationSelect';
 
 interface Props {
   book: Book;
-  shelves: Shelf[];
+  structure: Structure;
   onClose: () => void;
 }
 
-export function EditBookDialog({ book, shelves, onClose }: Props) {
+export function EditBookDialog({ book, structure, onClose }: Props) {
   const [title, setTitle] = useState(book.title);
   const [authors, setAuthors] = useState(book.authors.join('; '));
   const [shelfId, setShelfId] = useState(book.shelfId);
@@ -81,14 +83,8 @@ export function EditBookDialog({ book, shelves, onClose }: Props) {
       <Field label="Authors (separate with ;)">
         <input className={inputClass} value={authors} onChange={(e) => setAuthors(e.target.value)} />
       </Field>
-      <Field label="Shelf">
-        <select className={inputClass} value={shelfId} onChange={(e) => setShelfId(e.target.value)}>
-          {shelves.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+      <Field label="Place">
+        <LocationSelect value={shelfId} onChange={setShelfId} {...structure} />
       </Field>
       <p className="text-xs text-muted">
         {book.pageCount} pages · {(book.sizeBytes / 1024 / 1024).toFixed(1)} MB · {book.fileName}

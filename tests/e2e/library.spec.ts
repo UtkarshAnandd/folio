@@ -84,23 +84,25 @@ test('reader zoom, themes and keyboard navigation', async ({ page }) => {
   await expect(page).not.toHaveURL(/#\/read\//);
 });
 
-test('shelves, metadata editing and removal', async ({ page }) => {
+test('subjects, metadata editing and removal', async ({ page }) => {
   await addFiles(page, [await makePdf({ fileName: 'db.pdf', title: 'Database Systems', pages: 2 })]);
   await page.getByRole('button', { name: 'grid view' }).click();
 
-  await page.getByRole('button', { name: '+ New shelf' }).click();
-  await page.getByLabel('Name').fill('Semester 5');
-  await page.getByRole('button', { name: 'Create shelf' }).click();
-  await expect(page.getByRole('button', { name: /^Semester 5 \d+$/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Reading desk 1$/ })).toBeVisible();
+  await page.getByRole('button', { name: '+ New subject' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Databases');
+  await page.getByLabel('New floor name').fill('Semester 5');
+  await page.getByRole('button', { name: 'Create subject' }).click();
+  await expect(page.getByRole('button', { name: /^Databases \d+$/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('No books match')).toBeVisible();
 
   await page.getByRole('button', { name: /All books/ }).click();
   await page.getByRole('button', { name: 'Edit Database Systems' }).click();
   await page.getByLabel('Title').fill('Database System Concepts');
-  await page.getByRole('combobox', { name: 'Shelf' }).selectOption({ label: 'Semester 5' });
+  await page.getByRole('combobox', { name: 'Place' }).selectOption({ label: 'Databases' });
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await page.getByRole('button', { name: /^Semester 5 \d+$/ }).click();
+  await page.getByRole('button', { name: /^Databases \d+$/ }).click();
   await expect(page.getByText('Database System Concepts')).toBeVisible();
 
   await page.getByPlaceholder('Search titles and authors').fill('concepts');

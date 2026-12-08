@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
-import type { Book, Shelf } from '@/lib/types';
+import type { Book, Floor, Shelf, Subject } from '@/lib/types';
+import { migrateV1toV2, type ShelfV1 } from './migrate';
 import type { BlobStore, Repository, StorageService } from './types';
 
 interface BlobRecord {
@@ -9,6 +10,8 @@ interface BlobRecord {
 
 class FolioDatabase extends Dexie {
   books!: Table<Book, string>;
+  floors!: Table<Floor, string>;
+  subjects!: Table<Subject, string>;
   shelves!: Table<Shelf, string>;
   blobs!: Table<BlobRecord, string>;
 
@@ -19,6 +22,22 @@ class FolioDatabase extends Dexie {
       shelves: 'id, order',
       blobs: 'key',
     });
+    this.version(2)
+      .stores({
+        floors: 'id, order',
+        subjects: 'id, floorId, order',
+        shelves: 'id, subjectId, order',
+      })
+      .upgrade(async (tx) => {
+        const shelves = await tx.table<ShelfV1, string>('shelves').toArray();
+        const books = await tx.table<Book, string>('books').toArray();
+        const result = migrateV1toV2(shelves, books);
+        await tx.table('floors').bulkPut(result.floors);
+        await tx.table('subjects').bulkPut(result.subjects);
+        await tx.table('shelves').clear();
+        await tx.table('shelves').bulkPut(result.shelves);
+        await tx.table('books').bulkPut(result.books);
+      });
   }
 }
 
@@ -123,6 +142,8 @@ export function createBrowserStorage(options: BrowserStorageOptions = {}): Stora
 
   return {
     books: new DexieRepository(db.books),
+    floors: new DexieRepository(db.floors),
+    subjects: new DexieRepository(db.subjects),
     shelves: new DexieRepository(db.shelves),
     files: useOpfs ? new OpfsBlobStore() : new IndexedDbBlobStore(db.blobs),
     requestPersistence: async () => (await navigator.storage?.persist?.()) ?? false,

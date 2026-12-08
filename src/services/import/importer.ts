@@ -1,6 +1,6 @@
 import { spineColorFor } from '@/lib/color';
 import { sha256Hex } from '@/lib/hash';
-import { DEFAULT_SHELF_ID, type Book } from '@/lib/types';
+import { DESK_ID, type Book } from '@/lib/types';
 import type { StorageService } from '@/services/storage';
 import { isUsableTitle, titleFromFileName, validatePdfBytes } from './validate';
 
@@ -86,7 +86,7 @@ export function createImporter({ storage, analyze, now = Date.now }: ImporterDep
     files: File[],
     options: { shelfId?: string; onProgress?: (p: ImportProgress) => void } = {},
   ): Promise<ImportOutcome[]> {
-    const shelfId = options.shelfId ?? DEFAULT_SHELF_ID;
+    const shelfId = options.shelfId ?? DESK_ID;
     const outcomes: ImportOutcome[] = [];
     for (const [index, file] of files.entries()) {
       options.onProgress?.({ done: index, total: files.length, current: file.name });
