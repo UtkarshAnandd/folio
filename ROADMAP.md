@@ -62,7 +62,7 @@ Exit criteria: a full review session works offline; scheduling matches ts-fsrs r
 1. Background text extraction and chunking for every book.
 2. In-browser embeddings with a cached model; vector storage.
 3. Semantic search with results linked to exact pages.
-4. Settings for the user's AI provider and API key; consent screen showing what is sent.
+4. AI connectors (ARCHITECTURE.md Section 16): OpenAI-compatible and Anthropic adapters, Test connection, consent screen showing what is sent, token usage after each answer.
 5. Cited AI answers grounded only in retrieved passages, with a "not found" path.
 6. Folder import in Chromium and suggested shelf placement.
 

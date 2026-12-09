@@ -171,7 +171,7 @@ Decision to confirm in Phase 0: shelf layout (single wall versus scrolling room)
 4. The prompt instructs the model to answer only from the passages and to cite labels; the interface turns citations into links that open the page.
 5. If no passage passes the relevance threshold, show "Not found in your library" and do not call the model.
 
-Provider adapters live in `services/ai`. Confirm each provider's support for direct browser requests during Phase 0.
+Provider adapters live in `services/ai`; Section 16 describes them.
 
 ## 8. Review
 
@@ -285,3 +285,71 @@ room ──GO_SUBJECT──▶ subject ──GO_SHELF──▶ shelf ──FOCUS
 - Scene animations live in the Director rather than in components, so a component re-render never restarts an animation.
 - Reduced motion: `motion.ts` exports a `reduced` flag; the Director then builds 0.15 s crossfades instead of camera travel.
 - The current hand-written easing in `Books.tsx` and `PulledBook.tsx` is replaced by Director timelines in Milestone 1.5.
+
+## 16. AI providers: bring your own key
+
+Folio never pays for AI and never sees a user's key. Each user connects a model in Settings, and requests go straight from their browser to that provider, billed to their own account. Every AI feature is optional; search works without any provider.
+
+### Connector interface
+
+```ts
+interface Passage {
+  label: string;      // e.g. "[3] Operating Systems: Three Easy Pieces, p. 287"
+  bookId: string;
+  page: number;
+  text: string;
+}
+
+interface Usage {
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+interface ModelProvider {
+  id: string;                     // 'openai-compatible' | 'anthropic' | 'gemini'
+  label: string;
+  testConnection(signal?: AbortSignal): Promise<{ ok: true } | { ok: false; reason: string }>;
+  answer(
+    question: string,
+    passages: Passage[],
+    options: { signal?: AbortSignal; onUsage?: (usage: Usage) => void },
+  ): AsyncIterable<string>;        // streamed text
+}
+```
+
+Features depend only on this interface. Adding a provider means adding one adapter file and one entry in the provider list.
+
+### Connectors
+
+| Connector | Settings | Covers |
+|---|---|---|
+| OpenAI-compatible | Base URL (from a fixed list), API key, model name | OpenAI, OpenRouter, Groq, Together, DeepSeek; local models through Ollama or LM Studio |
+| Anthropic | API key, model name | Claude models |
+| Gemini (optional) | API key, model name | Google models |
+
+- Requests use plain `fetch` with streaming; no provider SDKs.
+- Before building each adapter, confirm the provider accepts direct browser requests (CORS) and which headers it needs. Anthropic, for example, requires an explicit header for direct browser access.
+- Local models: Ollama must be started with `OLLAMA_ORIGINS` allowing Folio's origin. Settings links to a short setup guide and shows a specific error when this is missing.
+
+### Settings flow
+
+1. Choose a provider, paste a key, choose a model.
+2. **Test connection** sends a minimal request and reports success or the provider's error in plain words.
+3. Before the first question (and whenever the provider changes), Folio shows exactly what will be sent: the question and the retrieved passages.
+4. After each answer, Folio shows the tokens used, as reported by the provider.
+
+### Security
+
+- Keys are stored locally, masked in the interface, never logged, excluded from backups unless the user opts in, and removable with one button.
+- The Content Security Policy's `connect-src` lists only known provider hosts plus `http://localhost:*` and `http://127.0.0.1:*` for local models. Arbitrary custom URLs are not supported: loosening `connect-src` would let a script-injection bug send a user's key or documents anywhere.
+- A key is only ever sent to the host of the provider it was entered for.
+
+### Cost and grounding
+
+- Only the top passages (default 6, at most about 3,000 tokens) are sent, never whole documents.
+- The prompt restricts the model to the passages and requires citation labels; answers without valid citations are shown with a warning.
+- Requests can be cancelled mid-stream.
+
+### Later: Folio as a tool for AI apps
+
+An MCP server could let Claude, ChatGPT or other assistants search a user's Folio library. A web page cannot run an MCP server, so this needs a small desktop companion app. It stays in the "Maybe" column until users ask for it.
