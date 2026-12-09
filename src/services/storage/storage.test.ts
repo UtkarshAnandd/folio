@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type { Book, Shelf } from '@/lib/types';
+import Dexie from 'dexie';
+import type { Book, Floor, Shelf, Subject } from '@/lib/types';
 import { createBrowserStorage } from './browser';
 import { createMemoryStorage } from './memory';
 import type { StorageService } from './types';
@@ -11,7 +12,7 @@ function book(id: string, overrides: Partial<Book> = {}): Book {
     title: `Book ${id}`,
     authors: ['A. Author'],
     pageCount: 120,
-    shelfId: 'unsorted',
+    shelfId: 'desk',
     fileName: `${id}.pdf`,
     fileKey: `file-${id}`,
     color: '#7a2e2e',
@@ -53,10 +54,16 @@ describe.each(implementations)('StorageService (%s)', (_name, create) => {
     expect((await storage.books.get('a'))?.title).toBe('Book a');
   });
 
-  it('stores shelves', async () => {
+  it('stores floors, subjects and shelves', async () => {
     const storage = create();
-    const shelf: Shelf = { id: 's1', name: 'Operating Systems', order: 1, createdAt: 1 };
+    const floor: Floor = { id: 'f1', name: 'Computer Science', order: 0, createdAt: 1 };
+    const subject: Subject = { id: 'sub1', floorId: 'f1', name: 'Operating Systems', order: 0, createdAt: 1 };
+    const shelf: Shelf = { id: 's1', subjectId: 'sub1', name: 'Shelf 1', order: 0, createdAt: 1 };
+    await storage.floors.put(floor);
+    await storage.subjects.put(subject);
     await storage.shelves.put(shelf);
+    expect(await storage.floors.get('f1')).toEqual(floor);
+    expect(await storage.subjects.get('sub1')).toEqual(subject);
     expect(await storage.shelves.get('s1')).toEqual(shelf);
   });
 
@@ -70,5 +77,25 @@ describe.each(implementations)('StorageService (%s)', (_name, create) => {
     await storage.files.delete('file-a');
     expect(await storage.files.get('file-a')).toBeUndefined();
     await expect(storage.files.delete('never-existed')).resolves.toBeUndefined();
+  });
+});
+
+describe('schema upgrade', () => {
+  it('migrates a version 1 database to floors, subjects and the desk', async () => {
+    const name = 'folio-upgrade-test';
+    const v1 = new Dexie(name);
+    v1.version(1).stores({ books: 'id, shelfId, addedAt, lastOpenedAt, title', shelves: 'id, order', blobs: 'key' });
+    await v1.table('shelves').bulkPut([
+      { id: 'unsorted', name: 'Unsorted', order: 0, createdAt: 1 },
+      { id: 'os', name: 'Operating Systems', order: 1, createdAt: 2 },
+    ]);
+    await v1.table('books').bulkPut([book('a', { shelfId: 'unsorted' }), book('b', { shelfId: 'os' })]);
+    v1.close();
+
+    const storage = createBrowserStorage({ dbName: name, forceIndexedDbBlobs: true });
+    expect((await storage.floors.getAll()).map((f) => f.name)).toEqual(['General']);
+    expect((await storage.shelves.getAll()).map((s) => s.id)).toEqual(['os']);
+    expect((await storage.books.get('a'))?.shelfId).toBe('desk');
+    expect((await storage.books.get('b'))?.shelfId).toBe('os');
   });
 });

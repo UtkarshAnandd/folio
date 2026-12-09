@@ -41,6 +41,8 @@ class MemoryBlobStore implements BlobStore {
 export function createMemoryStorage(): StorageService {
   return {
     books: new MemoryRepository(),
+    floors: new MemoryRepository(),
+    subjects: new MemoryRepository(),
     shelves: new MemoryRepository(),
     files: new MemoryBlobStore(),
     requestPersistence: async () => false,

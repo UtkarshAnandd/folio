@@ -10,7 +10,8 @@ export const SORT_LABELS: Record<SortKey, string> = {
 };
 
 export interface BookQuery {
-  shelfId?: string;
+  /** Only books on these shelves (DESK_ID for the reading desk). Undefined means all books. */
+  shelfIds?: string[];
   search?: string;
   sort: SortKey;
 }
@@ -20,10 +21,10 @@ function normalize(s: string) {
 }
 
 /** Filters by shelf and by every search word appearing in the title, authors or file name. */
-export function queryBooks(books: Book[], { shelfId, search = '', sort }: BookQuery): Book[] {
+export function queryBooks(books: Book[], { shelfIds, search = '', sort }: BookQuery): Book[] {
   const words = normalize(search).split(/\s+/).filter(Boolean);
   const filtered = books.filter((book) => {
-    if (shelfId && book.shelfId !== shelfId) return false;
+    if (shelfIds && !shelfIds.includes(book.shelfId)) return false;
     if (words.length === 0) return true;
     const haystack = normalize([book.title, ...book.authors, book.fileName].join(' '));
     return words.every((w) => haystack.includes(w));

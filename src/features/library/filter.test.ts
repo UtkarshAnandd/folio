@@ -7,7 +7,7 @@ const make = (id: string, patch: Partial<Book>): Book => ({
   title: id,
   authors: [],
   pageCount: 10,
-  shelfId: 'unsorted',
+  shelfId: 'desk',
   fileName: `${id}.pdf`,
   fileKey: id,
   color: '#000000',
@@ -26,7 +26,7 @@ const books = [
 
 describe('queryBooks', () => {
   it('filters by shelf', () => {
-    expect(queryBooks(books, { shelfId: 'cn', sort: 'title' }).map((b) => b.id)).toEqual(['a']);
+    expect(queryBooks(books, { shelfIds: ['cn'], sort: 'title' }).map((b) => b.id)).toEqual(['a']);
   });
 
   it('matches every search word across title and authors, ignoring case and accents', () => {

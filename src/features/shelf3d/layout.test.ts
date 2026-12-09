@@ -7,7 +7,7 @@ const book = (n: number, pageCount = 300): Book => ({
   title: `B${n}`,
   authors: [],
   pageCount,
-  shelfId: 'unsorted',
+  shelfId: 'desk',
   fileName: '',
   fileKey: '',
   color: '#000000',

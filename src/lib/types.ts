@@ -13,6 +13,7 @@ export interface Book {
   title: string;
   authors: string[];
   pageCount: number;
+  /** A shelf id, or DESK_ID while the book waits on the reading desk. */
   shelfId: string;
   fileName: string;
   /** Blob store key for the original PDF. The original is never modified. */
@@ -28,12 +29,33 @@ export interface Book {
   schemaVersion: 1;
 }
 
-export interface Shelf {
+/** A level of the hall, e.g. "Computer Science" or "Semester 5". Order 0 is the ground floor. */
+export interface Floor {
   id: string;
   name: string;
   order: number;
   createdAt: number;
 }
 
-export const DEFAULT_SHELF_ID = 'unsorted';
-export const DEFAULT_SHELF_NAME = 'Unsorted';
+/** One bookcase with a brass plaque, e.g. "Operating Systems". */
+export interface Subject {
+  id: string;
+  floorId: string;
+  name: string;
+  /** Position along the floor's walk. */
+  order: number;
+  createdAt: number;
+}
+
+/** One row inside a subject's bookcase. Order 0 is the top shelf. */
+export interface Shelf {
+  id: string;
+  subjectId: string;
+  name: string;
+  order: number;
+  createdAt: number;
+}
+
+/** `Book.shelfId` for books waiting on the reading desk, not yet placed on a shelf. */
+export const DESK_ID = 'desk';
+export const DESK_NAME = 'Reading desk';

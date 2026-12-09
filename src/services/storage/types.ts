@@ -1,4 +1,4 @@
-import type { Book, Shelf } from '@/lib/types';
+import type { Book, Floor, Shelf, Subject } from '@/lib/types';
 
 export interface Repository<T extends { id: string }> {
   get(id: string): Promise<T | undefined>;
@@ -26,6 +26,8 @@ export interface StorageEstimate {
  */
 export interface StorageService {
   books: Repository<Book>;
+  floors: Repository<Floor>;
+  subjects: Repository<Subject>;
   shelves: Repository<Shelf>;
   files: BlobStore;
   /** Asks the browser not to evict Folio's data under storage pressure. */
