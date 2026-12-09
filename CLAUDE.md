@@ -15,7 +15,7 @@ Primary user: computer science and engineering students managing course PDFs, te
 ### In scope (MVP)
 
 1. Library: import, deduplication, metadata, shelves, search, sorting, reading progress.
-2. 3D library room: one bookcase per subject, shelves inside each, a To sort desk, guided camera between fixed viewpoints, and pick-up and open animations; plus a conventional list/grid fallback.
+2. The hall: floors of galleries, one bookcase per subject, shelves inside each, a reading desk for new books; scroll to walk, scroll past the end to change floor, stepped zoom; take a book down to open it; plus the catalogue drawer and a grid fallback.
 3. PDF reader: original layout, page virtualization, zoom, keyboard navigation, page-turn animation (toggleable), three themes (Light, Sepia, Dark).
 4. Highlights and notes: multi-colour text highlights, notes on highlights, bookmarks.
 5. My Knowledge: one view of every highlight, note and bookmark, with search, filters and jump-to-source.
@@ -32,7 +32,7 @@ Primary user: computer science and engineering students managing course PDFs, te
 - Ambient sound system (a single optional rain loop is allowed as a late polish item).
 - Cloud sync, accounts, subscriptions.
 - Image clippings, two-page spreads, multiple 3D environments.
-- Free camera controls (orbit, pan, mouse zoom) in the 3D room.
+- Free camera controls (orbit, pan, free flying) in the hall.
 - Tags and smart collections.
 - EPUB support until the post-launch phase.
 
@@ -42,8 +42,8 @@ If a request falls outside scope, say so and ask before proceeding.
 
 - Vite + React + TypeScript (strict mode). No server rendering is required because there is no server.
 - Tailwind CSS and shadcn/ui for the 2D interface.
-- Three.js, React Three Fiber and Drei for the 3D room.
-- GSAP and @gsap/react for all animation; timings come from the motion tokens in `src/features/room/motion.ts`.
+- three.js (plain, no React Three Fiber) for the hall engine.
+- GSAP (with Observer) for all hall motion; timings follow DESIGN.md Section 7.
 - PDF.js for rendering and text extraction.
 - IndexedDB (via Dexie) for metadata, annotations, cards and vectors; OPFS for document binaries.
 - transformers.js for in-browser embeddings.
