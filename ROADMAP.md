@@ -33,6 +33,8 @@ Design and prototype are done (DESIGN.md, the design canvas and the hall prototy
 4. Catalogue drawer with search and fly-to; Continue reading; first-run floor templates; Move to with Undo.
 5. Tests: layout and migration unit tests; end-to-end flows; screenshots checked against the design skill.
 
+Follow-ups found while building: subjects beyond four per floor get bookcases on the side galleries; a second bookcase when a subject outgrows six rows; touch devices need a pass on tablets.
+
 Exit criteria: the usability script in DESIGN.md Section 10 passes with at least one school student and one researcher; 3 floors × 300 books stay smooth on a MacBook Air; every animation can be skipped; everything is reachable from the catalogue by keyboard.
 
 ## Milestone 2 — Highlights and My Knowledge (weeks 3–4)

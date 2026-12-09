@@ -7,7 +7,7 @@ export function ImportStatus() {
   if (importing) {
     const pct = importing.total ? (importing.done / importing.total) * 100 : 0;
     return (
-      <div role="status" className="fixed bottom-5 right-5 z-40 w-80 rounded-lg border border-line bg-card p-4 shadow-xl">
+      <div role="status" className="fixed bottom-5 right-5 z-40 w-80 rounded-lg border border-line bg-card p-4 text-ink shadow-xl">
         <div className="text-sm font-medium">
           Adding {Math.min(importing.done + 1, importing.total)} of {importing.total}
         </div>
@@ -22,7 +22,7 @@ export function ImportStatus() {
   if (!lastImport) return null;
   const { added, duplicates, failed } = summarize(lastImport);
   return (
-    <div role="status" className="fixed bottom-5 right-5 z-40 w-80 rounded-lg border border-line bg-card p-4 shadow-xl">
+    <div role="status" className="fixed bottom-5 right-5 z-40 w-80 rounded-lg border border-line bg-card p-4 text-ink shadow-xl">
       <div className="flex items-start justify-between gap-2">
         <div className="text-sm">
           <span className="font-medium">

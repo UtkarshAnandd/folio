@@ -25,7 +25,7 @@ export function ReaderToolbar(props: Props) {
       }`}
     >
       <button type="button" className={btn} onClick={onBack} aria-label="Back to library">
-        ← Shelf
+        ← Library
       </button>
       <h1 className="min-w-0 flex-1 truncate font-serif text-base">{title}</h1>
 
