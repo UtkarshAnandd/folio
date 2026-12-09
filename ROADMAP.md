@@ -25,7 +25,7 @@ Exit criteria: 200 books at 60 fps on integrated graphics; a 300-page PDF opens 
 
 ## Milestone 1.5 — The hall (about 2 weeks)
 
-Design and prototype are done (DESIGN.md, the design canvas and the hall prototype). Build tasks, one pull request each:
+Design and prototype are done (DESIGN.md, the design canvas and the hall prototype). Status: tasks 1–5 are built; the usability sessions and the performance check on real hardware are still to do. Build tasks, one pull request each:
 
 1. New look: Desk palette, bundled Literata and Atkinson Hyperlegible Next, existing 2D screens restyled.
 2. Schema version 2: floors, subjects, shelves inside subjects, the reading desk, with a tested migration.
