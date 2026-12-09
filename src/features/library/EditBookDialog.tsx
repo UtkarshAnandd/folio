@@ -63,7 +63,7 @@ export function EditBookDialog({ book, shelves, onClose }: Props) {
       onClose={onClose}
       footer={
         <>
-          <Button className="mr-auto text-[#8f2a1f]" onClick={() => setConfirmDelete(true)} disabled={busy}>
+          <Button className="mr-auto text-danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
             Remove
           </Button>
           <Button onClick={onClose} disabled={busy}>

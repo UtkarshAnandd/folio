@@ -1,17 +1,17 @@
 /** Cloth and leather tones that read as real book spines under warm light. */
 export const SPINE_PALETTE = [
-  '#7a2e2e', // oxblood
-  '#2f4a3a', // bottle green
-  '#253a5e', // navy
-  '#8a5a2b', // tan leather
-  '#4b3b5c', // plum
-  '#a0522d', // sienna
-  '#3d5560', // slate teal
-  '#6b6b3a', // olive
-  '#1f2d2b', // near black green
-  '#9c7a3c', // mustard
-  '#5a3825', // chocolate
-  '#36454f', // charcoal
+  '#5C1E18', // oxblood
+  '#3F2619', // snuff
+  '#6E3E24', // tan
+  '#253A2C', // bottle green
+  '#4A4428', // olive
+  '#7A3324', // red brown
+  '#232B3B', // faded navy
+  '#54321E', // chestnut
+  '#8C5E33', // light tan
+  '#2F4537', // moss
+  '#6F5732', // mustard
+  '#2A2521', // near black
 ] as const;
 
 /** Deterministic spine colour for a book id (a hex digest). */

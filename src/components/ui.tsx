@@ -3,9 +3,9 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 're
 type Variant = 'primary' | 'quiet' | 'danger';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:bg-[#6a2626]',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover',
   quiet: 'bg-transparent text-ink hover:bg-ink/5 border border-line',
-  danger: 'bg-[#8f2a1f] text-white hover:bg-[#7a2219]',
+  danger: 'bg-danger text-white hover:bg-[#7a2219]',
 };
 
 export function Button({
