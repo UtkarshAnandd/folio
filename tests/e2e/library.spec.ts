@@ -115,6 +115,8 @@ test('subjects, metadata editing and removal', async ({ page }) => {
 test('hall: new books wait on the desk, Continue reading opens the book and Back puts it away', async ({ page }) => {
   const hall = page.getByTestId('hall');
   await expect(hall.locator('canvas')).toBeVisible();
+  await page.getByRole('button', { name: /^College/ }).click();
+  await expect(page.getByRole('button', { name: 'Level 1: Semester 5' })).toBeVisible();
   await expect(page.getByText('Your hall is ready')).toBeVisible();
 
   await addFiles(page, [await makePdf({ fileName: 'os.pdf', title: 'Operating Systems', pages: 8, marker: 'os' })]);
@@ -140,4 +142,32 @@ test('hall: new books wait on the desk, Continue reading opens the book and Back
   await expect(page).not.toHaveURL(/#\/read\//);
   await expect(hall).not.toHaveClass(/reading/);
   await expect(page.getByRole('button', { name: 'Add books' }).first()).toBeVisible();
+});
+
+test('hall: the catalogue finds a book, flies to it, and Move to can be undone', async ({ page }) => {
+  await page.getByRole('button', { name: /^Research/ }).click();
+  await page.getByTestId('file-input').setInputFiles([await makePdf({ fileName: 'attn.pdf', title: 'Attention Is All You Need', pages: 3 })]);
+  await expect(page.getByTestId('hall')).toHaveAttribute('data-books', '1');
+
+  await page.keyboard.press('/');
+  const catalogue = page.getByRole('complementary', { name: 'Catalogue' });
+  await expect(catalogue).toContainText('1 book waiting to be placed');
+  await expect(catalogue).toContainText('Level 2: Thesis');
+  await catalogue.getByLabel('Search books and subjects').fill('attention');
+  await catalogue.getByRole('button', { name: /Attention Is All You Need/ }).click();
+  await expect(catalogue).toBeHidden();
+
+  const caption = page.locator('.hall-caption');
+  await expect(caption).toContainText('Attention Is All You Need');
+  await expect(caption).toContainText('Reading desk');
+  await caption.getByRole('button', { name: 'Move to…' }).click();
+  await page.getByRole('combobox', { name: 'To' }).selectOption({ label: 'To read' });
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Moved to Papers › To read › Shelf 1' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('complementary', { name: 'Catalogue' })).toContainText('1 book waiting to be placed');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('complementary', { name: 'Catalogue' })).toBeHidden();
 });

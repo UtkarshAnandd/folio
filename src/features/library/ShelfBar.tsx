@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { createFloor, createSubject } from '@/app/library-store';
-import { Button, Dialog, Field, inputClass } from '@/components/ui';
 import { DESK_ID, DESK_NAME, type Book } from '@/lib/types';
 import { tree, type Structure } from '@/services/library/location';
+import { NewSubjectDialog } from '@/features/organize/NewSubjectDialog';
 
 /** undefined = all books, DESK_ID = the reading desk, otherwise a subject id. */
 export type Place = string | undefined;
@@ -13,8 +12,6 @@ interface Props extends Structure {
   onSelect: (place: Place) => void;
 }
 
-const NEW_FLOOR = '__new-floor__';
-
 /** Shelf ids a place covers, for filtering. */
 export function shelfIdsFor(place: Place, { shelves }: Pick<Structure, 'shelves'>): string[] | undefined {
   if (place === undefined) return undefined;
@@ -24,23 +21,10 @@ export function shelfIdsFor(place: Place, { shelves }: Pick<Structure, 'shelves'
 
 export function ShelfBar({ books, active, onSelect, ...structure }: Props) {
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [floorId, setFloorId] = useState(structure.floors[0]?.id ?? NEW_FLOOR);
-  const [floorName, setFloorName] = useState('');
   const count = (place: Place) => {
     const ids = shelfIdsFor(place, structure);
     return ids ? books.filter((b) => ids.includes(b.shelfId)).length : books.length;
   };
-
-  async function submit() {
-    const floor = floorId === NEW_FLOOR ? await createFloor(floorName) : structure.floors.find((f) => f.id === floorId);
-    if (!floor) return;
-    const subject = await createSubject(floor.id, name);
-    setName('');
-    setFloorName('');
-    setCreating(false);
-    if (subject) onSelect(subject.id);
-  }
 
   const chip = (place: Place, label: string) => (
     <button
@@ -61,70 +45,10 @@ export function ShelfBar({ books, active, onSelect, ...structure }: Props) {
       {chip(undefined, 'All books')}
       {chip(DESK_ID, DESK_NAME)}
       {tree(structure).flatMap(({ subjects }) => subjects.map(({ subject }) => chip(subject.id, subject.name)))}
-      <button
-        type="button"
-        className="whitespace-nowrap px-2 text-sm text-muted hover:text-ink"
-        onClick={() => {
-          setFloorId(structure.floors[0]?.id ?? NEW_FLOOR);
-          setCreating(true);
-        }}
-      >
+      <button type="button" className="whitespace-nowrap px-2 text-sm text-muted hover:text-ink" onClick={() => setCreating(true)}>
         + New subject
       </button>
-      <Dialog
-        open={creating}
-        title="New subject"
-        onClose={() => setCreating(false)}
-        footer={
-          <>
-            <Button onClick={() => setCreating(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              onClick={submit}
-              disabled={!name.trim() || (floorId === NEW_FLOOR && !floorName.trim())}
-            >
-              Create subject
-            </Button>
-          </>
-        }
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          <Field label="Name">
-            <input
-              className={inputClass}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Operating Systems"
-              autoFocus
-            />
-          </Field>
-          <Field label="Floor">
-            <select className={inputClass} value={floorId} onChange={(e) => setFloorId(e.target.value)}>
-              {structure.floors.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-              <option value={NEW_FLOOR}>New floor…</option>
-            </select>
-          </Field>
-          {floorId === NEW_FLOOR && (
-            <Field label="New floor name">
-              <input
-                className={inputClass}
-                value={floorName}
-                onChange={(e) => setFloorName(e.target.value)}
-                placeholder="e.g. Semester 5"
-              />
-            </Field>
-          )}
-        </form>
-      </Dialog>
+      <NewSubjectDialog open={creating} floors={structure.floors} onClose={() => setCreating(false)} onCreated={(s) => onSelect(s.id)} />
     </nav>
   );
 }
