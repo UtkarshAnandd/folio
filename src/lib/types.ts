@@ -59,3 +59,52 @@ export interface Shelf {
 /** `Book.shelfId` for books waiting on the reading desk, not yet placed on a shelf. */
 export const DESK_ID = 'desk';
 export const DESK_NAME = 'Reading desk';
+
+export const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink'] as const;
+export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+
+/** A rectangle on a page as fractions of the page's width and height (0..1), so it holds at any zoom. */
+export interface PageRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The quoted text plus some context, used to find a highlight again if the text layer shifts. */
+export interface TextQuote {
+  exact: string;
+  prefix: string;
+  suffix: string;
+}
+
+export interface PdfAnchor {
+  /** 1-based page number. */
+  page: number;
+  rects: PageRect[];
+  quote: TextQuote;
+  /** Character offsets into the page text (see services/pdf/text.ts) when the highlight was made. */
+  start: number;
+  end: number;
+}
+
+export type AnnotationKind = 'highlight' | 'bookmark';
+
+/**
+ * A highlight (with an optional note) or a page bookmark. Stored apart from the PDF,
+ * which is never modified.
+ */
+export interface Annotation {
+  id: string;
+  bookId: BookId;
+  kind: AnnotationKind;
+  /** 1-based page number. */
+  page: number;
+  color?: HighlightColor;
+  note?: string;
+  /** Present for highlights; bookmarks mark a whole page. */
+  anchor?: PdfAnchor;
+  createdAt: number;
+  updatedAt: number;
+  schemaVersion: 1;
+}

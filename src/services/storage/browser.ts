@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
-import type { Book, Floor, Shelf, Subject } from '@/lib/types';
+import type { Annotation, Book, Floor, Shelf, Subject } from '@/lib/types';
 import { migrateV1toV2, type ShelfV1 } from './migrate';
-import type { BlobStore, Repository, StorageService } from './types';
+import type { AnnotationRepository, BlobStore, Repository, StorageService } from './types';
 
 interface BlobRecord {
   key: string;
@@ -13,6 +13,7 @@ class FolioDatabase extends Dexie {
   floors!: Table<Floor, string>;
   subjects!: Table<Subject, string>;
   shelves!: Table<Shelf, string>;
+  annotations!: Table<Annotation, string>;
   blobs!: Table<BlobRecord, string>;
 
   constructor(name: string) {
@@ -38,6 +39,8 @@ class FolioDatabase extends Dexie {
         await tx.table('shelves').bulkPut(result.shelves);
         await tx.table('books').bulkPut(result.books);
       });
+    // Version 3 only adds a table; existing data is untouched.
+    this.version(3).stores({ annotations: 'id, bookId, [bookId+page], kind, createdAt' });
   }
 }
 
@@ -58,6 +61,20 @@ class DexieRepository<T extends { id: string }> implements Repository<T> {
 
   delete(id: string) {
     return this.table.delete(id);
+  }
+}
+
+class DexieAnnotationRepository extends DexieRepository<Annotation> implements AnnotationRepository {
+  constructor(private annotations: Table<Annotation, string>) {
+    super(annotations);
+  }
+
+  listByBook(bookId: string) {
+    return this.annotations.where('bookId').equals(bookId).sortBy('page');
+  }
+
+  async deleteByBook(bookId: string) {
+    await this.annotations.where('bookId').equals(bookId).delete();
   }
 }
 
@@ -145,6 +162,7 @@ export function createBrowserStorage(options: BrowserStorageOptions = {}): Stora
     floors: new DexieRepository(db.floors),
     subjects: new DexieRepository(db.subjects),
     shelves: new DexieRepository(db.shelves),
+    annotations: new DexieAnnotationRepository(db.annotations),
     files: useOpfs ? new OpfsBlobStore() : new IndexedDbBlobStore(db.blobs),
     requestPersistence: async () => (await navigator.storage?.persist?.()) ?? false,
     isPersisted: async () => (await navigator.storage?.persisted?.()) ?? false,

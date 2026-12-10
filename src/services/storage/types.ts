@@ -1,4 +1,4 @@
-import type { Book, Floor, Shelf, Subject } from '@/lib/types';
+import type { Annotation, Book, Floor, Shelf, Subject } from '@/lib/types';
 
 export interface Repository<T extends { id: string }> {
   get(id: string): Promise<T | undefined>;
@@ -8,6 +8,12 @@ export interface Repository<T extends { id: string }> {
 }
 
 /** Large binaries (original PDFs, covers). Kept apart from metadata by design. */
+/** Annotations are read per book far more often than all at once, so they get an indexed lookup. */
+export interface AnnotationRepository extends Repository<Annotation> {
+  listByBook(bookId: string): Promise<Annotation[]>;
+  deleteByBook(bookId: string): Promise<void>;
+}
+
 export interface BlobStore {
   put(key: string, data: Blob): Promise<void>;
   get(key: string): Promise<Blob | undefined>;
@@ -29,6 +35,7 @@ export interface StorageService {
   floors: Repository<Floor>;
   subjects: Repository<Subject>;
   shelves: Repository<Shelf>;
+  annotations: AnnotationRepository;
   files: BlobStore;
   /** Asks the browser not to evict Folio's data under storage pressure. */
   requestPersistence(): Promise<boolean>;
