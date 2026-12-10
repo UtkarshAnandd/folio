@@ -39,6 +39,8 @@ Exit criteria: the usability script in DESIGN.md Section 10 passes with at least
 
 ## Milestone 2 — Highlights and My Knowledge (weeks 3–4)
 
+Status: the data layer is built and tested (storage, anchoring and re-anchoring, the My Knowledge query, Markdown export). The reader's highlight interface and the My Knowledge screen are next.
+
 1. Text highlights in four colours with page-relative rectangles and quote anchors.
 2. Notes on highlights and page bookmarks.
 3. Re-anchoring tests for zoom changes and reopened documents.

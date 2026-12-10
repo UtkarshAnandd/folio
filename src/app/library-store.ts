@@ -110,6 +110,8 @@ export async function deleteBook(id: string) {
   const book = state.books.find((b) => b.id === id);
   if (!book) return;
   await storage.books.delete(id);
+  // Highlights and bookmarks belong to the book, so they go with it.
+  await storage.annotations.deleteByBook(id);
   await storage.files.delete(book.fileKey);
   if (book.coverKey) {
     await storage.files.delete(book.coverKey);

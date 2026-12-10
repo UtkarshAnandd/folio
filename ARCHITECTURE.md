@@ -62,19 +62,22 @@ interface Shelf {
 interface Annotation {
   id: string;
   bookId: BookId;
-  kind: 'highlight' | 'note' | 'bookmark';
-  color?: string;
-  note?: string;
-  anchor?: PdfAnchor;          // absent for page bookmarks
-  page: number;
+  kind: 'highlight' | 'bookmark';     // a note is a field on a highlight
+  page: number;                       // 1-based
+  color?: 'yellow' | 'green' | 'blue' | 'pink';
+  note?: string;                      // up to 10,000 characters
+  anchor?: PdfAnchor;                 // highlights only
   createdAt: number;
   updatedAt: number;
+  schemaVersion: 1;
 }
 
 interface PdfAnchor {
   page: number;
-  rects: Array<[number, number, number, number]>; // page-relative, 0..1
-  quote: { exact: string; prefix: string; suffix: string };
+  rects: Array<{ x: number; y: number; w: number; h: number }>; // page-relative, 0..1, one per line
+  quote: { exact: string; prefix: string; suffix: string };      // 32 characters of context each side
+  start: number;                      // offsets into the page text (services/pdf/text.ts)
+  end: number;
 }
 
 interface Card {
@@ -147,6 +150,10 @@ Decision to confirm in Phase 0: shelf layout (single wall versus scrolling room)
 - PDF.js renders each page as a canvas plus a text layer. Only visible pages and one page on either side are rendered; others are released.
 - Highlights are drawn as an overlay using page-relative rectangles, so they stay correct at every zoom level.
 - Each highlight stores both rectangles and a text quote with prefix and suffix. If a rendering change shifts text, the quote is used to find and re-anchor the highlight.
+- Page text is always built by `pageTextFromItems` (PDF.js text items joined, with a newline at each line end), so stored offsets mean the same thing everywhere.
+- Re-anchoring (`locateQuote` in `services/annotations/anchor.ts`) tries, in order: the stored offsets; every exact occurrence of the quote, choosing the one whose surrounding text matches the stored prefix and suffix best and then the one nearest the old position; the same ignoring whitespace changes. If none matches it returns nothing, and the reader shows the highlight as detached in My Knowledge rather than drawing it in the wrong place.
+- `services/annotations` holds the rules (validation, bookmarks toggle per page, delete with Undo, reading order); `services/knowledge` holds the My Knowledge query and the Markdown export. Both are pure and unit-tested, and the reader and My Knowledge views only call them.
+- Deleting a book deletes its annotations. Dexie schema version 3 adds the `annotations` table, indexed by book and page, and leaves existing data untouched.
 - The page-turn animation is a CSS/DOM effect on the rendered pages, with an off switch.
 
 ## 7. Ask Your Shelf

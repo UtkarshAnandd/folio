@@ -80,6 +80,34 @@ describe.each(implementations)('StorageService (%s)', (_name, create) => {
   });
 });
 
+describe('annotations', () => {
+  it.each([
+    ['memory', () => createMemoryStorage()],
+    ['indexeddb', () => createBrowserStorage({ dbName: `folio-ann-${Math.random()}`, forceIndexedDbBlobs: true })],
+  ])('lists and deletes by book (%s)', async (_name, make) => {
+    const storage = make();
+    const a = (id: string, bookId: string, page: number) =>
+      ({ id, bookId, page, kind: 'bookmark', createdAt: 1, updatedAt: 1, schemaVersion: 1 }) as const;
+    await storage.annotations.put(a('x', 'b1', 5));
+    await storage.annotations.put(a('y', 'b1', 2));
+    await storage.annotations.put(a('z', 'b2', 1));
+    expect((await storage.annotations.listByBook('b1')).map((x) => x.id).sort()).toEqual(['x', 'y']);
+    await storage.annotations.deleteByBook('b1');
+    expect((await storage.annotations.getAll()).map((x) => x.id)).toEqual(['z']);
+  });
+
+  it('keeps existing data when upgrading a version 2 database', async () => {
+    const name = `folio-v2-${Math.random()}`;
+    const v2 = new Dexie(name);
+    v2.version(2).stores({ books: 'id, shelfId, addedAt, lastOpenedAt, title', shelves: 'id, subjectId, order', blobs: 'key', floors: 'id, order', subjects: 'id, floorId, order' });
+    await v2.table('books').put(book('kept'));
+    v2.close();
+    const storage = createBrowserStorage({ dbName: name, forceIndexedDbBlobs: true });
+    expect((await storage.books.get('kept'))?.id).toBe('kept');
+    expect(await storage.annotations.getAll()).toEqual([]);
+  });
+});
+
 describe('schema upgrade', () => {
   it('migrates a version 1 database to floors, subjects and the desk', async () => {
     const name = 'folio-upgrade-test';

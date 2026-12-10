@@ -1,4 +1,5 @@
-import type { BlobStore, Repository, StorageService } from './types';
+import type { Annotation } from '@/lib/types';
+import type { AnnotationRepository, BlobStore, Repository, StorageService } from './types';
 
 class MemoryRepository<T extends { id: string }> implements Repository<T> {
   private items = new Map<string, T>();
@@ -18,6 +19,16 @@ class MemoryRepository<T extends { id: string }> implements Repository<T> {
 
   async delete(id: string) {
     this.items.delete(id);
+  }
+}
+
+class MemoryAnnotationRepository extends MemoryRepository<Annotation> implements AnnotationRepository {
+  async listByBook(bookId: string) {
+    return (await this.getAll()).filter((a) => a.bookId === bookId);
+  }
+
+  async deleteByBook(bookId: string) {
+    for (const a of await this.listByBook(bookId)) await this.delete(a.id);
   }
 }
 
@@ -44,6 +55,7 @@ export function createMemoryStorage(): StorageService {
     floors: new MemoryRepository(),
     subjects: new MemoryRepository(),
     shelves: new MemoryRepository(),
+    annotations: new MemoryAnnotationRepository(),
     files: new MemoryBlobStore(),
     requestPersistence: async () => false,
     isPersisted: async () => false,
